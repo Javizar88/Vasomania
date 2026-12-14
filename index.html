@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vasomanía</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Mostrador: productos a la izquierda, ticket a la derecha; en celular, apilado */
+:root{--bg:#eef2f1;--card:#fff;--fg:#14231f;--muted:#566863;--line:#d3ddda;--accent:#0d6b57;--on-accent:#fff;--soft:#e0efea;--warn:#8a5300;--warn-bg:#fdeecb;--bad:#a8261b;--bad-bg:#fbe3e0;
+--display:'Bricolage Grotesque',system-ui,sans-serif;--body:'Figtree',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1716;--card:#18231f;--fg:#e8f0ed;--muted:#9bb0aa;--line:#2b3a36;--accent:#4cc5a4;--on-accent:#06231b;--soft:#1d332d;--warn:#f3c56b;--warn-bg:#382b10;--bad:#ff9a8f;--bad-bg:#3b1b18;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1716;--card:#18231f;--fg:#e8f0ed;--muted:#9bb0aa;--line:#2b3a36;--accent:#4cc5a4;--on-accent:#06231b;--soft:#1d332d;--warn:#f3c56b;--warn-bg:#382b10;--bad:#ff9a8f;--bad-bg:#3b1b18;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
+.wrap{max-width:1040px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:28px}h2{font-size:19px}
+nav{display:flex;gap:4px;margin:14px 0 18px;border-bottom:2px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:0;color:var(--muted);padding:10px 14px}
+nav button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px;font-weight:600}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+label input,label select{margin-top:4px;font-size:16px;font-weight:400;color:var(--fg)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.sale{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:16px;align-items:start}
+@media (max-width:760px){.sale{grid-template-columns:minmax(0,1fr)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.prod{text-align:left;display:flex;flex-direction:column;gap:6px;justify-content:space-between;min-height:104px;overflow-wrap:anywhere}
+.price{font-family:var(--display);font-size:19px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;background:var(--soft);white-space:nowrap}
+.tag.low{background:var(--warn-bg);color:var(--warn)}.tag.out{background:var(--bad-bg);color:var(--bad)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-bottom:1px dashed var(--line)}
+.row>.grow{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{padding:4px 12px}
+.qty input{width:64px;padding:5px;text-align:center}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;font-family:var(--display);font-size:30px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted);font-size:14px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.void{opacity:.55;text-decoration:line-through}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;padding:12px 16px;border-radius:10px;background:var(--fg);color:var(--bg);font-weight:600;z-index:20;text-align:center}
+#msg.err{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
+#status{margin:8px 0}
+[hidden]{display:none!important}
+body{margin:0}
+#login{max-width:340px;margin-top:20px;display:grid;gap:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Vasomanía</h1><button type="button" id="salir" hidden>Salir</button></header>
+  <div id="status" class="muted" role="status">Cargando…</div>
+  <form id="login" class="panel" hidden>
+    <h2>Ingresar</h2>
+    <label>Email<input id="email" type="email" autocomplete="username" required></label>
+    <label>Contraseña<input id="clave" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Entrar</button>
+  </form>
+  <div id="app" hidden>
+  <nav role="tablist">
+    <button role="tab" data-tab="vender" aria-selected="true">Vender</button>
+    <button role="tab" data-tab="productos" aria-selected="false">Productos</button>
+    <button role="tab" data-tab="historial" aria-selected="false">Historial</button>
+  </nav>
+
+  <section id="vender" class="sale">
+    <div class="panel">
+      <input id="buscar" type="search" placeholder="Buscar producto o categoría" aria-label="Buscar producto">
+      <div id="catalogo" class="grid"></div>
+    </div>
+    <div class="panel">
+      <h2>Venta actual</h2>
+      <div id="ticket"></div>
+      <div class="total"><span>Total</span><span id="total">$ 0</span></div>
+      <label>Medio de pago
+        <select id="pago"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Débito</option><option>Crédito</option></select>
+      </label>
+      <div class="actions">
+        <button id="cobrar" class="primary" disabled>Registrar venta</button>
+        <button id="vaciar">Vaciar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="productos" hidden>
+    <form id="alta" class="panel" novalidate>
+      <h2 id="altaTitulo">Alta de producto</h2>
+      <div class="form">
+        <label>Nombre<input id="fNombre" autocomplete="off" maxlength="80"></label>
+        <label>Categoría<input id="fCat" list="cats" autocomplete="off" maxlength="40"></label>
+        <label>Precio de venta ($)<input id="fPrecio" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Stock<input id="fStock" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>Avisar cuando queden<input id="fMin" type="number" min="0" step="1" inputmode="numeric" value="2"></label>
+      </div>
+      <datalist id="cats"><option value="Bazar"><option value="Termos"><option value="Otros"></datalist>
+      <div class="actions">
+        <button class="primary" id="guardar">Guardar producto</button>
+        <button type="button" id="cancelar" hidden>Cancelar</button>
+      </div>
+    </form>
+    <div class="panel" style="margin-top:16px"><h2>Stock</h2><div id="lista"></div></div>
+  </section>
+
+  <section id="historial" hidden>
+    <div class="stats">
+      <div class="panel"><div class="muted">Vendido hoy</div><div class="price" id="hoy">$ 0</div><div class="muted" id="hoyN"></div></div>
+      <div class="panel"><div class="muted">Vendido este mes</div><div class="price" id="mes">$ 0</div><div class="muted" id="mesN"></div></div>
+    </div>
+    <div class="panel"><h2>Últimas ventas</h2><div id="ventas"></div></div>
+  </section>
+  </div>
+</div>
+<div id="msg" role="alert" hidden></div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const plata = n => '$ ' + Number(n || 0).toLocaleString('es-AR', {maximumFractionDigits: 2});
+const redondo = n => Math.round(n * 100) / 100;
+const holder = 'h' + Math.random().toString(36).slice(2, 10);
+let productos = {}, ventas = [], carrito = {}, listo = false, ocupado = false, editando = null, stockAlAbrir = null, armado = null;
+let idVenta = null, firmaVenta = '';
+const sb = window.supabase?.createClient('https://sjemeawhvtwhubwadbwz.supabase.co', 'sb_publishable_H5Wt8M8ng0ZGCI7uCQ2vdA__la24Epn');
+const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'on') e.addEventListener('click', v);
+    else if (k === 'class') e.className = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+let tMsg;
+function avisar(texto, error) {
+  const m = $('msg'); m.textContent = texto; m.className = error ? 'err' : ''; m.hidden = false;
+  clearTimeout(tMsg); tMsg = setTimeout(() => m.hidden = true, error ? 7000 : 3000);
+}
+const ordenados = () => Object.entries(productos).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, 'es'));
+const etiqueta = p => el('span', {class: 'tag' + (p.stock <= 0 ? ' out' : p.stock <= p.min ? ' low' : '')},
+  p.stock <= 0 ? 'Sin stock' : (p.stock <= p.min ? 'Quedan ' : 'Stock ') + p.stock);
+
+async function cargar() {
+  const [p, v] = await Promise.all([
+    sb.from('productos').select('*'),
+    sb.from('ventas').select('*').order('fecha', {ascending: false}).limit(1000)
+  ]);
+  const error = p.error || v.error, st = $('status');
+  if (error) { st.hidden = false; st.textContent = 'No se pudieron cargar los datos. Revisá la conexión. (' + error.message + ')'; return; }
+  productos = Object.fromEntries(p.data.map(r => [r.id, {nombre: r.nombre, cat: r.categoria, precio: Number(r.precio), stock: r.stock, min: r.stock_min}]));
+  ventas = v.data.map(r => ({...r, fecha: Date.parse(r.fecha), total: Number(r.total)}));
+  listo = true; st.hidden = true; pintar();
+}
+/* Ejecuta un cambio en la base y vuelve a leer */
+async function hacer(pedir, ok) {
+  if (ocupado) return;
+  ocupado = true; pintar();
+  try {
+    const {error} = await pedir();
+    if (error) {
+      avisar(error.code === '23505' ? 'Ya hay un producto con ese nombre.' : error.code === 'P0001' ? error.message : 'No se pudo guardar: ' + error.message, true);
+      return false;
+    }
+    avisar(ok); return true;
+  } finally { await cargar(); ocupado = false; pintar(); }
+}
+
+function sumar(id, n) {
+  const p = productos[id]; if (!p) return;
+  const q = Math.max(0, Math.min(p.stock, n));
+  if (n > p.stock) avisar('Solo hay ' + p.stock + ' de ' + p.nombre + '.', true);
+  if (q) carrito[id] = q; else delete carrito[id];
+  pintar();
+}
+
+async function registrar() {
+  const items = Object.entries(carrito).map(([id, cant]) => ({id, cant})), pago = $('pago').value;
+  /* Si se corta la conexión y reintentás la misma venta, no se duplica */
+  const firma = JSON.stringify([items, pago]);
+  if (firma !== firmaVenta) { firmaVenta = firma; idVenta = uuid(); }
+  const ok = await hacer(() => sb.rpc('registrar_venta', {p_id: idVenta, p_items: items, p_pago: pago}), 'Venta registrada. Stock actualizado.');
+  if (ok) { carrito = {}; firmaVenta = ''; pintar(); }
+}
+
+function anular(id) {
+  hacer(() => sb.rpc('anular_venta', {p_id: id}), 'Venta anulada. El stock volvió.');
+}
+
+/* Botón que pide un segundo toque antes de borrar o anular */
+function confirmable(clave, texto, accion) {
+  return el('button', {type: 'button', class: 'danger', on: () => {
+    if (armado === clave) { armado = null; accion(); }
+    else { armado = clave; setTimeout(() => { if (armado === clave) { armado = null; pintar(); } }, 4000); }
+    pintar();
+  }}, armado === clave ? '¿Seguro? Tocá otra vez' : texto);
+}
+
+function limpiarForm() {
+  editando = null; $('alta').reset(); $('altaTitulo').textContent = 'Alta de producto';
+  $('guardar').textContent = 'Guardar producto'; $('cancelar').hidden = true;
+}
+function editar(id) {
+  const p = productos[id]; editando = id; stockAlAbrir = String(p.stock);
+  $('fNombre').value = p.nombre; $('fCat').value = p.cat; $('fPrecio').value = p.precio;
+  $('fStock').value = p.stock; $('fMin').value = p.min;
+  $('altaTitulo').textContent = 'Editar producto'; $('guardar').textContent = 'Guardar cambios'; $('cancelar').hidden = false;
+  $('alta').scrollIntoView({behavior: 'smooth'}); $('fNombre').focus({preventScroll: true});
+}
+
+$('alta').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const nombre = $('fNombre').value.trim(), precio = Number($('fPrecio').value);
+  const stockTxt = $('fStock').value, stock = Number(stockTxt), min = Number($('fMin').value || 0);
+  if (!nombre) return avisar('Poné el nombre del producto.', true);
+  if ($('fPrecio').value === '' || !(precio >= 0)) return avisar('Poné un precio válido.', true);
+  if (stockTxt === '' || !Number.isInteger(stock) || stock < 0) return avisar('El stock tiene que ser un número entero, 0 o más.', true);
+  if (!Number.isInteger(min) || min < 0) return avisar('El aviso de stock tiene que ser un número entero.', true);
+  const fila = {nombre, categoria: $('fCat').value.trim() || 'Otros', precio, stock_min: min};
+  if (!editando || stockTxt !== stockAlAbrir) fila.stock = stock;
+  const id = editando;
+  const ok = await hacer(() => id ? sb.from('productos').update(fila).eq('id', id) : sb.from('productos').insert(fila),
+    id ? 'Cambios guardados.' : 'Producto dado de alta.');
+  if (ok) limpiarForm();
+});
+
+function pintar() {
+  const todos = ordenados(), q = $('buscar').value.trim().toLowerCase();
+  for (const id of Object.keys(carrito)) {
+    if (!productos[id] || productos[id].stock <= 0) delete carrito[id];
+    else if (carrito[id] > productos[id].stock) carrito[id] = productos[id].stock;
+  }
+  const vis = todos.filter(([, p]) => (p.nombre + ' ' + p.cat).toLowerCase().includes(q));
+  $('catalogo').replaceChildren(...vis.map(([id, p]) => {
+    const b = el('button', {class: 'prod', type: 'button', on: () => sumar(id, (carrito[id] || 0) + 1)},
+      el('span', {}, p.nombre), el('span', {class: 'price'}, plata(p.precio)), el('span', {}, etiqueta(p)));
+    b.disabled = p.stock <= 0 || ocupado; return b;
+  }));
+  if (!vis.length) $('catalogo').append(el('p', {class: 'muted'}, !listo ? 'Acá van a aparecer tus productos.' : todos.length ? 'Ningún producto coincide.' : 'Todavía no hay productos. Cargá el primero en la pestaña Productos.'));
+
+  let total = 0;
+  const lineas = Object.entries(carrito).map(([id, cant]) => {
+    const p = productos[id]; total += p.precio * cant;
+    const inp = el('input', {type: 'number', min: '0', value: cant, 'aria-label': 'Cantidad de ' + p.nombre});
+    inp.addEventListener('change', () => sumar(id, Math.floor(Number(inp.value)) || 0));
+    return el('div', {class: 'row'},
+      el('div', {class: 'grow'}, el('div', {}, p.nombre), el('div', {class: 'muted'}, cant + ' × ' + plata(p.precio) + ' = ' + plata(redondo(p.precio * cant)))),
+      el('div', {class: 'qty'},
+        el('button', {type: 'button', 'aria-label': 'Quitar uno', on: () => sumar(id, cant - 1)}, '−'), inp,
+        el('button', {type: 'button', 'aria-label': 'Agregar uno', on: () => sumar(id, cant + 1)}, '+')));
+  });
+  $('ticket').replaceChildren(...(lineas.length ? lineas : [el('p', {class: 'muted'}, 'Tocá un producto para agregarlo.')]));
+  $('total').textContent = plata(redondo(total));
+  $('cobrar').disabled = !lineas.length || ocupado || !listo;
+  $('cobrar').textContent = ocupado ? 'Guardando…' : 'Registrar venta';
+  $('guardar').disabled = ocupado || !listo;
+
+  $('lista').replaceChildren(...todos.map(([id, p]) => el('div', {class: 'row'},
+    el('div', {class: 'grow'}, el('div', {}, p.nombre), el('div', {class: 'muted'}, p.cat + ' · ' + plata(p.precio))),
+    etiqueta(p),
+    el('div', {class: 'qty'},
+      el('button', {type: 'button', on: () => editar(id)}, 'Editar'),
+      confirmable('p' + id, 'Borrar', () => hacer(() => sb.from('productos').delete().eq('id', id), 'Producto borrado.').then(() => { if (editando === id) limpiarForm(); }))))));
+  if (!todos.length) $('lista').append(el('p', {class: 'muted'}, 'Sin productos cargados.'));
+
+  const ahora = new Date(), validas = ventas.filter(v => !v.anulada);
+  const resumen = (desde, a, b) => {
+    const l = validas.filter(v => v.fecha >= desde);
+    $(a).textContent = plata(redondo(l.reduce((s, v) => s + v.total, 0)));
+    $(b).textContent = l.length + (l.length === 1 ? ' venta' : ' ventas');
+  };
+  resumen(new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()).getTime(), 'hoy', 'hoyN');
+  resumen(new Date(ahora.getFullYear(), ahora.getMonth(), 1).getTime(), 'mes', 'mesN');
+  $('ventas').replaceChildren(...ventas.slice(0, 100).map(v => el('div', {class: 'row'},
+    el('div', {class: 'grow' + (v.anulada ? ' void' : '')},
+      el('div', {}, v.items.map(i => i.cant + ' × ' + i.nombre).join(', ')),
+      el('div', {class: 'muted'}, new Date(v.fecha).toLocaleString('es-AR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}) + ' · ' + v.pago)),
+    el('strong', {class: v.anulada ? 'void' : ''}, plata(v.total)),
+    v.anulada ? el('span', {class: 'tag out'}, 'Anulada') : confirmable('v' + v.id, 'Anular', () => anular(v.id)))));
+  if (!ventas.length) $('ventas').append(el('p', {class: 'muted'}, 'Todavía no hay ventas.'));
+}
+
+for (const b of document.querySelectorAll('[data-tab]')) b.addEventListener('click', () => {
+  for (const o of document.querySelectorAll('[data-tab]')) {
+    o.setAttribute('aria-selected', o === b);
+    $(o.dataset.tab).hidden = o !== b;
+  }
+});
+$('buscar').addEventListener('input', pintar);
+$('cobrar').addEventListener('click', registrar);
+$('vaciar').addEventListener('click', () => { carrito = {}; pintar(); });
+$('cancelar').addEventListener('click', limpiarForm);
+pintar();
+
+function sesion(activa) {
+  $('login').hidden = activa; $('app').hidden = !activa; $('salir').hidden = !activa;
+  if (activa) { $('status').hidden = false; $('status').textContent = 'Cargando…'; cargar(); }
+  else { listo = false; productos = {}; ventas = []; carrito = {}; $('status').hidden = true; }
+}
+$('login').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const {error} = await sb.auth.signInWithPassword({email: $('email').value.trim(), password: $('clave').value});
+  if (error) return avisar('No se pudo ingresar. Revisá el email y la contraseña.', true);
+  $('clave').value = ''; sesion(true);
+});
+$('salir').addEventListener('click', async () => { await sb.auth.signOut(); sesion(false); });
+const refrescar = () => { if (listo && !ocupado && !document.hidden && !document.activeElement?.closest('#ticket')) cargar(); };
+setInterval(refrescar, 20000);
+document.addEventListener('visibilitychange', refrescar);
+if (!sb) $('status').textContent = 'No se pudo cargar la página. Revisá la conexión y recargá.';
+else sb.auth.getSession().then(({data}) => sesion(!!data.session));
+})();
+</script>
+</body>
+</html>
