@@ -99,6 +99,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px}
       <div class="form">
         <label>Nombre<input id="fNombre" autocomplete="off" maxlength="80"></label>
         <label>Categoría<input id="fCat" list="cats" autocomplete="off" maxlength="40"></label>
+        <label>Detalle<input id="fDetalle" autocomplete="off" maxlength="200" placeholder="Color, tamaño, material…"></label>
         <label>Precio de venta ($)<input id="fPrecio" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label>Stock<input id="fStock" type="number" min="0" step="1" inputmode="numeric"></label>
         <label>Avisar cuando queden<input id="fMin" type="number" min="0" step="1" inputmode="numeric" value="2"></label>
@@ -160,7 +161,7 @@ async function cargar() {
   ]);
   const error = p.error || v.error, st = $('status');
   if (error) { st.hidden = false; st.textContent = 'No se pudieron cargar los datos. Revisá la conexión. (' + error.message + ')'; return; }
-  productos = Object.fromEntries(p.data.map(r => [r.id, {nombre: r.nombre, cat: r.categoria, precio: Number(r.precio), stock: r.stock, min: r.stock_min}]));
+  productos = Object.fromEntries(p.data.map(r => [r.id, {nombre: r.nombre, cat: r.categoria, detalle: r.detalle || '', precio: Number(r.precio), stock: r.stock, min: r.stock_min}]));
   ventas = v.data.map(r => ({...r, fecha: Date.parse(r.fecha), total: Number(r.total)}));
   listo = true; st.hidden = true; pintar();
 }
@@ -214,7 +215,7 @@ function limpiarForm() {
 }
 function editar(id) {
   const p = productos[id]; editando = id; stockAlAbrir = String(p.stock);
-  $('fNombre').value = p.nombre; $('fCat').value = p.cat; $('fPrecio').value = p.precio;
+  $('fNombre').value = p.nombre; $('fCat').value = p.cat; $('fDetalle').value = p.detalle; $('fPrecio').value = p.precio;
   $('fStock').value = p.stock; $('fMin').value = p.min;
   $('altaTitulo').textContent = 'Editar producto'; $('guardar').textContent = 'Guardar cambios'; $('cancelar').hidden = false;
   $('alta').scrollIntoView({behavior: 'smooth'}); $('fNombre').focus({preventScroll: true});
@@ -228,7 +229,7 @@ $('alta').addEventListener('submit', async ev => {
   if ($('fPrecio').value === '' || !(precio >= 0)) return avisar('Poné un precio válido.', true);
   if (stockTxt === '' || !Number.isInteger(stock) || stock < 0) return avisar('El stock tiene que ser un número entero, 0 o más.', true);
   if (!Number.isInteger(min) || min < 0) return avisar('El aviso de stock tiene que ser un número entero.', true);
-  const fila = {nombre, categoria: $('fCat').value.trim() || 'Otros', precio, stock_min: min};
+  const fila = {nombre, detalle: $('fDetalle').value.trim(), categoria: $('fCat').value.trim() || 'Otros', precio, stock_min: min};
   if (!editando || stockTxt !== stockAlAbrir) fila.stock = stock;
   const id = editando;
   const ok = await hacer(() => id ? sb.from('productos').update(fila).eq('id', id) : sb.from('productos').insert(fila),
@@ -242,10 +243,10 @@ function pintar() {
     if (!productos[id] || productos[id].stock <= 0) delete carrito[id];
     else if (carrito[id] > productos[id].stock) carrito[id] = productos[id].stock;
   }
-  const vis = todos.filter(([, p]) => (p.nombre + ' ' + p.cat).toLowerCase().includes(q));
+  const vis = todos.filter(([, p]) => (p.nombre + ' ' + p.cat + ' ' + p.detalle).toLowerCase().includes(q));
   $('catalogo').replaceChildren(...vis.map(([id, p]) => {
     const b = el('button', {class: 'prod', type: 'button', on: () => sumar(id, (carrito[id] || 0) + 1)},
-      el('span', {}, p.nombre), el('span', {class: 'price'}, plata(p.precio)), el('span', {}, etiqueta(p)));
+      el('span', {}, p.nombre), el('span', {class: 'muted'}, p.detalle), el('span', {class: 'price'}, plata(p.precio)), el('span', {}, etiqueta(p)));
     b.disabled = p.stock <= 0 || ocupado; return b;
   }));
   if (!vis.length) $('catalogo').append(el('p', {class: 'muted'}, !listo ? 'Acá van a aparecer tus productos.' : todos.length ? 'Ningún producto coincide.' : 'Todavía no hay productos. Cargá el primero en la pestaña Productos.'));
@@ -268,7 +269,7 @@ function pintar() {
   $('guardar').disabled = ocupado || !listo;
 
   $('lista').replaceChildren(...todos.map(([id, p]) => el('div', {class: 'row'},
-    el('div', {class: 'grow'}, el('div', {}, p.nombre), el('div', {class: 'muted'}, p.cat + ' · ' + plata(p.precio))),
+    el('div', {class: 'grow'}, el('div', {}, p.nombre), el('div', {class: 'muted'}, p.cat + ' · ' + plata(p.precio)), el('div', {class: 'muted'}, p.detalle)),
     etiqueta(p),
     el('div', {class: 'qty'},
       el('button', {type: 'button', on: () => editar(id)}, 'Editar'),
